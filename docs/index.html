@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PayFlow FinTech Warehouse · Architecture & Fraud CDC Explorer</title>
+  <style>
+    :root {
+      --bg: #F8FAFC;
+      --card: #FFFFFF;
+      --border: #E2E8F0;
+      --ink: #0F172A;
+      --muted: #64748B;
+      --indigo: #4F46E5;
+      --indigo-soft: #EEF2FF;
+      --sky: #0284C7;
+      --sky-soft: #E0F2FE;
+      --emerald: #059669;
+      --emerald-soft: #D1FAE5;
+      --amber: #D97706;
+      --amber-soft: #FEF3C7;
+      --crimson: #DC2626;
+      --crimson-soft: #FEE2E2;
+      --mono: 'Consolas', 'Courier New', monospace;
+      --sans: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+      padding-bottom: 48px;
+    }
+
+    /* Top Header */
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 18px 32px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand h1 { font-size: 1.25rem; font-weight: 700; color: var(--ink); }
+    .brand p { font-size: 0.82rem; color: var(--muted); }
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; }
+    .badge {
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--ink);
+    }
+    .badge.indigo { background: var(--indigo-soft); color: var(--indigo); border-color: #C7D2FE; }
+    .badge.emerald { background: var(--emerald-soft); color: var(--emerald); border-color: #A7F3D0; }
+    .badge.sky { background: var(--sky-soft); color: var(--sky); border-color: #BAE6FD; }
+
+    .container { max-width: 1240px; margin: 24px auto; padding: 0 24px; }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 18px;
+      border-left: 4px solid var(--indigo);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    .kpi.sky { border-left-color: var(--sky); }
+    .kpi.emerald { border-left-color: var(--emerald); }
+    .kpi.crimson { border-left-color: var(--crimson); }
+    .kpi.amber { border-left-color: var(--amber); }
+    .kpi-label { font-size: 0.78rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }
+    .kpi-val { font-size: 1.55rem; font-weight: 700; margin-top: 4px; }
+    .kpi-sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+    /* Section Cards */
+    .section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 22px 24px;
+      margin-bottom: 24px;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+    }
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+    }
+    .section-title { font-size: 1.05rem; font-weight: 700; }
+    .section-desc { font-size: 0.84rem; color: var(--muted); }
+
+    /* Lineage DAG */
+    .dag-flow {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .dag-node {
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      background: var(--bg);
+      position: relative;
+    }
+    .dag-node:hover { border-color: var(--indigo); transform: translateY(-2px); }
+    .dag-node.active {
+      background: var(--indigo-soft);
+      border-color: var(--indigo);
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.12);
+    }
+    .node-layer {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--indigo);
+      margin-bottom: 4px;
+    }
+    .node-name { font-size: 0.88rem; font-weight: 700; color: var(--ink); word-break: break-word; }
+    .node-meta { font-size: 0.75rem; color: var(--muted); margin-top: 4px; }
+
+    .inspector {
+      background: #0F172A;
+      color: #F8FAFC;
+      border-radius: 10px;
+      padding: 18px 20px;
+      display: grid;
+      grid-template-columns: 1.1fr 1.4fr;
+      gap: 20px;
+    }
+    @media (max-width: 820px) { .inspector { grid-template-columns: 1fr; } }
+    .inspector h3 { font-size: 0.98rem; color: #A5B4FC; margin-bottom: 6px; }
+    .inspector p { font-size: 0.84rem; color: #CBD5E1; margin-bottom: 10px; }
+    .inspector pre {
+      background: #1E293B;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 12px;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: #38BDF8;
+      overflow-x: auto;
+      white-space: pre-wrap;
+    }
+    .test-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .test-pill {
+      font-size: 0.72rem;
+      background: rgba(16, 185, 129, 0.15);
+      color: #6EE7B7;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-family: var(--mono);
+    }
+
+    /* SCD2 Timeline */
+    .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      padding: 7px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn:hover { border-color: var(--indigo); }
+    .btn.active { background: var(--indigo); color: #FFFFFF; border-color: var(--indigo); }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; margin-top: 8px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    th { background: var(--bg); font-weight: 700; color: #334155; font-size: 0.78rem; text-transform: uppercase; }
+    .status-pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+    .pill-active { background: var(--emerald-soft); color: var(--emerald); }
+    .pill-closed { background: #F1F5F9; color: var(--muted); }
+    .pill-high { background: var(--crimson-soft); color: var(--crimson); }
+    .pill-med { background: var(--amber-soft); color: var(--amber); }
+
+    /* Fraud Simulator */
+    .sim-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+    @media (max-width: 860px) { .sim-grid { grid-template-columns: 1fr; } }
+    .control-row { margin-bottom: 16px; }
+    .control-header { display: flex; justify-content: space-between; font-size: 0.84rem; font-weight: 600; margin-bottom: 6px; }
+    input[type="range"] { width: 100%; accent-color: var(--indigo); cursor: pointer; }
+    .toggle-row { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 8px; }
+    .check-label { display: flex; align-items: center; gap: 8px; font-size: 0.84rem; font-weight: 600; cursor: pointer; }
+
+    .verdict-box {
+      border-radius: 10px;
+      padding: 18px;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+    }
+    .verdict-box.flagged { background: var(--crimson-soft); border-color: #FCA5A5; }
+    .verdict-box.clean { background: var(--emerald-soft); border-color: #6EE7B7; }
+    .verdict-title { font-size: 1.05rem; font-weight: 800; margin-bottom: 6px; }
+    .verdict-box.flagged .verdict-title { color: var(--crimson); }
+    .verdict-box.clean .verdict-title { color: var(--emerald); }
+    .rule-list { list-style: none; margin-top: 10px; font-size: 0.82rem; }
+    .rule-list li { padding: 4px 0; display: flex; justify-content: space-between; border-bottom: 1px dashed rgba(15, 23, 42, 0.12); }
+
+    footer {
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 32px;
+    }
+    footer a { color: var(--indigo); text-decoration: none; font-weight: 600; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>PayFlow FinTech Warehouse · Architecture & Fraud CDC Explorer</h1>
+    <p>Snowflake VARIANT · Native Streams & Tasks · dbt Core SCD Type 2 & Incremental MERGE · Power BI</p>
+  </div>
+  <div class="badges">
+    <span class="badge indigo">PAYFLOW_DW</span>
+    <span class="badge sky">2,807 JSON Events → 2,624 Facts</span>
+    <span class="badge emerald">12/12 dbt CI Tests Passing</span>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- Top Metrics -->
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-label">Gross Payment Volume</div>
+      <div class="kpi-val">₹ 24.47M</div>
+      <div class="kpi-sub">2,624 Deduplicated Txns</div>
+    </div>
+    <div class="kpi sky">
+      <div class="kpi-label">Net Merchant Settlement</div>
+      <div class="kpi-val">₹ 20.45M</div>
+      <div class="kpi-sub">Point-in-Time SCD2 MDR Applied</div>
+    </div>
+    <div class="kpi emerald">
+      <div class="kpi-label">Gateway Success Rate</div>
+      <div class="kpi-val">86.62%</div>
+      <div class="kpi-sub">Avg Settlement Lag: 19.60 hrs</div>
+    </div>
+    <div class="kpi crimson">
+      <div class="kpi-label">Fraud Flagged Exposure</div>
+      <div class="kpi-val">₹ 141.47K</div>
+      <div class="kpi-sub">15 Flagged Txns · 4 Travel Alerts</div>
+    </div>
+  </div>
+
+  <!-- 1. Interactive Lineage DAG -->
+  <div class="section">
+    <div class="section-header">
+      <div>
+        <div class="section-title">1. Interactive Data Lineage DAG (Click Any Node to Inspect SQL & Tests)</div>
+        <div class="section-desc">End-to-end flow from semi-structured Snowflake VARIANT webhooks to incremental MERGE marts</div>
+      </div>
+    </div>
+
+    <div class="dag-flow" id="dag-nodes"></div>
+
+    <div class="inspector" id="dag-inspector">
+      <div>
+        <h3 id="insp-title"></h3>
+        <p id="insp-desc"></p>
+        <div style="font-size:0.75rem; color:#94A3B8; font-weight:700; text-transform:uppercase;">Automated Quality & CI Checks</div>
+        <div class="test-pills" id="insp-tests"></div>
+      </div>
+      <div>
+        <pre id="insp-sql"></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. SCD Type 2 Merchant History -->
+  <div class="section">
+    <div class="section-header">
+      <div>
+        <div class="section-title">2. SCD Type 2 Merchant Risk & MDR Commission Audit (<code>dim_merchant_scd2</code>)</div>
+        <div class="section-desc">Powered by <code>dbt snapshot</code> (<code>strategy='check'</code> on <code>risk_tier</code> & <code>mdr_fee_pct</code>)</div>
+      </div>
+      <div class="btn-group">
+        <button class="btn active" onclick="renderSCD('MCH_1002', this)">MCH_1002 · Veloce Electronics</button>
+        <button class="btn" onclick="renderSCD('MCH_1004', this)">MCH_1004 · NovaGaming TopUps</button>
+      </div>
+    </div>
+
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>SCD2 Version</th>
+            <th>Merchant Name</th>
+            <th>Risk Tier</th>
+            <th>MDR Fee %</th>
+            <th>Valid From</th>
+            <th>Valid To</th>
+            <th>Status</th>
+            <th>Sample ₹10,000 Txn MDR</th>
+          </tr>
+        </thead>
+        <tbody id="scd-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 3. Live Sliding-Window Fraud Velocity Simulator -->
+  <div class="section">
+    <div class="section-header">
+      <div>
+        <div class="section-title">3. Live Sliding-Window Fraud Velocity Simulator (<code>int_fraud_velocity</code>)</div>
+        <div class="section-desc">Test Snowflake <code>RANGE BETWEEN INTERVAL '1 HOUR'</code> & <code>LAG()</code> geo-velocity rules interactively</div>
+      </div>
+      <div class="btn-group">
+        <button class="btn" onclick="applyPreset(8, 9499, false, true)">Preset: USR_0042 Velocity Ring</button>
+        <button class="btn" onclick="applyPreset(2, 8483, true, true)">Preset: TXN_002501 Impossible Travel</button>
+        <button class="btn" onclick="applyPreset(1, 1450, false, false)">Preset: Normal UPI Checkout</button>
+      </div>
+    </div>
+
+    <div class="sim-grid">
+      <div>
+        <div class="control-row">
+          <div class="control-header">
+            <span>User Transactions in Sliding 1-Hour Window (<code>user_txns_last_1h</code>)</span>
+            <span id="lbl-txns" style="color:var(--indigo);">8 txns/hr</span>
+          </div>
+          <input type="range" id="rng-txns" min="1" max="12" value="8" oninput="evaluateFraud()" />
+        </div>
+
+        <div class="control-row">
+          <div class="control-header">
+            <span>Average Transaction Ticket Size (INR)</span>
+            <span id="lbl-amt" style="color:var(--indigo);">₹ 9,499</span>
+          </div>
+          <input type="range" id="rng-amt" min="250" max="15000" step="50" value="9499" oninput="evaluateFraud()" />
+        </div>
+
+        <div class="toggle-row">
+          <label class="check-label">
+            <input type="checkbox" id="chk-travel" onchange="evaluateFraud()" />
+            Cross-Border IP Jump ≤ 60 mins (<code>IN → SG</code>)
+          </label>
+          <label class="check-label">
+            <input type="checkbox" id="chk-vpn" checked onchange="evaluateFraud()" />
+            VPN / Proxy Exit Node Detected (<code>is_vpn = TRUE</code>)
+          </label>
+        </div>
+      </div>
+
+      <div class="verdict-box flagged" id="verdict-box">
+        <div class="verdict-title" id="verdict-title">🚨 FRAUD FLAGGED (is_fraud_flagged = TRUE)</div>
+        <div style="font-size:0.84rem;" id="verdict-summary"></div>
+        <ul class="rule-list" id="rule-breakdown"></ul>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    Built by <strong>Mohammadzulnoon Attar</strong> ·
+    <a href="https://github.com/REDACTED_USERk/payflow-fintech-warehouse" target="_blank">GitHub Repository</a> ·
+    Snowflake · dbt Core 1.13 · Python · Power BI
+  </footer>
+</div>
+
+<script>
+  const DAG_DATA = [
+    {
+      layer: "1 · Ingestion",
+      name: "RAW_WEBHOOK_EVENTS",
+      meta: "VARIANT JSON · 2,807 rows",
+      title: "Snowflake Semi-Structured VARIANT Landing Table",
+      desc: "Python batch generator streams nested payment gateway webhooks (device context, payment instrument, settlement UTR) into a native Snowflake VARIANT column via PARSE_JSON().",
+      tests: ["source: raw_events.raw_webhook_events", "3 Multi-Day CDC Batches"],
+      sql: `CREATE TABLE RAW_WEBHOOK_EVENTS (\n  event_id VARCHAR(64),\n  batch_tag VARCHAR(20),\n  ingested_at TIMESTAMP_NTZ,\n  raw_payload VARIANT\n);`
+    },
+    {
+      layer: "2 · Native CDC",
+      name: "STR_RAW_WEBHOOK_EVENTS",
+      meta: "Stream + Scheduled Task",
+      title: "Snowflake Native CDC Stream & Audit Task",
+      desc: "Append-only Snowflake Stream tracks METADATA$ACTION = 'INSERT' offsets across Batch 1 (1,200), Batch 2 (999), and Batch 3 (608), consumed into CDC_INGESTION_AUDIT_LOG via SYSTEM$STREAM_HAS_DATA().",
+      tests: ["METADATA$ACTION = 'INSERT'", "Zero Idle Compute Credits"],
+      sql: `CREATE TASK TSK_CONSUME_WEBHOOK_STREAM\n  WAREHOUSE = ANALYTICS_WH\n  WHEN SYSTEM$STREAM_HAS_DATA('STR_RAW_WEBHOOK_EVENTS')\nAS INSERT INTO CDC_INGESTION_AUDIT_LOG ...;`
+    },
+    {
+      layer: "3 · Staging View",
+      name: "stg_webhook_events",
+      meta: "JSON Flatten + Dedupe",
+      title: "Semi-Structured JSON Parser & Event Deduplicator",
+      desc: "Extracts nested JSON keys using Snowflake colon-path notation and collapses multi-stage webhook updates (AUTHORIZED → SETTLED → CHARGEBACK) down to the latest state per transaction_id.",
+      tests: ["QUALIFY ROW_NUMBER() = 1", "2,807 Events → 2,624 Unique Txns"],
+      sql: `SELECT\n  raw_payload:transaction_id::VARCHAR AS transaction_id,\n  raw_payload:payment_instrument:gross_amount::NUMBER(12,2) AS gross_amount,\n  raw_payload:settlement:status::VARCHAR AS settlement_status\nFROM {{ source('raw_events', 'raw_webhook_events') }}\nQUALIFY ROW_NUMBER() OVER (\n  PARTITION BY transaction_id ORDER BY event_timestamp DESC\n) = 1`
+    },
+    {
+      layer: "4 · SCD2 Snapshot",
+      name: "snap_merchants",
+      meta: "dbt Snapshot · 10 Versions",
+      title: "Slowly Changing Dimension Type 2 Merchant History",
+      desc: "Captures historical changes in merchant risk_tier and mdr_fee_pct across batches, preserving exact point-in-time fee rates for historical settled transactions.",
+      tests: ["unique: merchant_scd_key", "not_null: merchant_scd_key", "accepted_values: risk_tier"],
+      sql: `{% snapshot snap_merchants %}\n{{ config(\n  target_schema='SNAPSHOTS',\n  unique_key='merchant_id',\n  strategy='check',\n  check_cols=['risk_tier', 'mdr_fee_pct']\n) }}\nSELECT * FROM {{ source('raw_events', 'raw_merchants') }}\n{% endsnapshot %}`
+    },
+    {
+      layer: "5 · Fraud Window",
+      name: "int_fraud_velocity",
+      meta: "RANGE 1H + LAG() Travel",
+      title: "Sliding-Window Velocity & Impossible Travel Engine",
+      desc: "Evaluates 1-hour rolling transaction counts and spend per user alongside LAG() cross-border IP jumps (IN → SG within 60 minutes) to flag anomalous bursts.",
+      tests: ["15 Fraud Flagged Txns", "4 Impossible Travel Alerts"],
+      sql: `COUNT(*) OVER (\n  PARTITION BY user_id ORDER BY event_timestamp\n  RANGE BETWEEN INTERVAL '1 HOUR' PRECEDING AND CURRENT ROW\n) AS user_txns_last_1h,\nLAG(ip_country) OVER (PARTITION BY user_id ORDER BY event_timestamp) AS prev_ip_country`
+    },
+    {
+      layer: "6 · Incremental Fact",
+      name: "fact_transactions",
+      meta: "MERGE Upsert · 2,624 rows",
+      title: "Incremental MERGE Fact Table & Financial Reconciliation",
+      desc: "Upserts late-arriving settlement UTRs and Day 3 chargebacks via Snowflake MERGE, joins point-in-time SCD2 merchant rates, and enforces financial reconciliation tests.",
+      tests: ["unique & not_null: transaction_id", "relationships: merchant_scd_key", "expression: net_settlement <= gross", "assert_settled_txns_have_utr"],
+      sql: `{{ config(\n  materialized='incremental',\n  unique_key='transaction_id',\n  incremental_strategy='merge'\n) }}\nSELECT t.*, ROUND(t.gross_amount * (m.mdr_fee_pct/100.0), 2) AS mdr_commission_fee\nFROM {{ ref('int_fraud_velocity') }} t\nLEFT JOIN {{ ref('dim_merchant_scd2') }} m\n  ON t.merchant_id = m.merchant_id\n AND t.event_timestamp >= m.valid_from AND t.event_timestamp < m.valid_to`
+    }
+  ];
+
+  const SCD_DATA = {
+    MCH_1002: [
+      { ver: "v1 (Batch 1)", name: "Veloce Electronics", tier: "MEDIUM", mdr: 1.85, from: "1900-01-01 00:00", to: "2026-12-07 10:31", active: false },
+      { ver: "v2 (Batch 2+)", name: "Veloce Electronics", tier: "HIGH", mdr: 2.45, from: "2026-12-07 10:31", to: "9999-12-31 00:00", active: true }
+    ],
+    MCH_1004: [
+      { ver: "v1 (Batch 1)", name: "NovaGaming TopUps", tier: "HIGH", mdr: 2.95, from: "1900-01-01 00:00", to: "2026-12-07 10:31", active: false },
+      { ver: "v2 (Batch 2+)", name: "NovaGaming TopUps", tier: "HIGH", mdr: 3.50, from: "2026-12-07 10:31", to: "9999-12-31 00:00", active: true }
+    ]
+  };
+
+  function renderDAG() {
+    const container = document.getElementById("dag-nodes");
+    container.innerHTML = DAG_DATA.map((n, idx) => `
+      <div class="dag-node ${idx === 0 ? 'active' : ''}" onclick="selectNode(${idx}, this)">
+        <div class="node-layer">${n.layer}</div>
+        <div class="node-name">${n.name}</div>
+        <div class="node-meta">${n.meta}</div>
+      </div>
+    `).join("");
+    selectNode(0, container.children[0]);
+  }
+
+  function selectNode(idx, el) {
+    document.querySelectorAll(".dag-node").forEach(d => d.classList.remove("active"));
+    el.classList.add("active");
+    const d = DAG_DATA[idx];
+    document.getElementById("insp-title").textContent = d.title;
+    document.getElementById("insp-desc").textContent = d.desc;
+    document.getElementById("insp-sql").textContent = d.sql;
+    document.getElementById("insp-tests").innerHTML = d.tests.map(t => `<span class="test-pill">✓ ${t}</span>`).join("");
+  }
+
+  function renderSCD(merchantId, btn) {
+    if (btn) {
+      btn.parentElement.querySelectorAll(".btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+    }
+    const rows = SCD_DATA[merchantId];
+    document.getElementById("scd-tbody").innerHTML = rows.map(r => `
+      <tr>
+        <td><strong>${r.ver}</strong></td>
+        <td>${r.name}</td>
+        <td><span class="status-pill ${r.tier === 'HIGH' ? 'pill-high' : 'pill-med'}">${r.tier}</span></td>
+        <td><strong>${r.mdr.toFixed(2)}%</strong></td>
+        <td style="font-family:var(--mono); font-size:0.78rem;">${r.from}</td>
+        <td style="font-family:var(--mono); font-size:0.78rem;">${r.to}</td>
+        <td><span class="status-pill ${r.active ? 'pill-active' : 'pill-closed'}">${r.active ? 'ACTIVE (TRUE)' : 'CLOSED (FALSE)'}</span></td>
+        <td><strong>₹ ${(10000 * r.mdr / 100).toFixed(2)}</strong></td>
+      </tr>
+    `).join("");
+  }
+
+  function applyPreset(txns, amt, travel, vpn) {
+    document.getElementById("rng-txns").value = txns;
+    document.getElementById("rng-amt").value = amt;
+    document.getElementById("chk-travel").checked = travel;
+    document.getElementById("chk-vpn").checked = vpn;
+    evaluateFraud();
+  }
+
+  function evaluateFraud() {
+    const txns = parseInt(document.getElementById("rng-txns").value, 10);
+    const amt = parseInt(document.getElementById("rng-amt").value, 10);
+    const travel = document.getElementById("chk-travel").checked;
+    const vpn = document.getElementById("chk-vpn").checked;
+    const spend1h = txns * amt;
+
+    document.getElementById("lbl-txns").textContent = `${txns} txn${txns > 1 ? 's' : ''}/hr`;
+    document.getElementById("lbl-amt").textContent = `₹ ${amt.toLocaleString('en-IN')}`;
+
+    const velocityHit = txns >= 5;
+    const flagged = velocityHit || travel;
+
+    const box = document.getElementById("verdict-box");
+    box.className = `verdict-box ${flagged ? 'flagged' : 'clean'}`;
+    document.getElementById("verdict-title").textContent = flagged
+      ? "🚨 FRAUD FLAGGED (is_fraud_flagged = TRUE)"
+      : "✅ CLEARED FOR SETTLEMENT (is_fraud_flagged = FALSE)";
+    document.getElementById("verdict-summary").textContent =
+      `Rolling 1-Hour User Spend: ₹ ${spend1h.toLocaleString('en-IN')} across ${txns} transaction(s).`;
+
+    document.getElementById("rule-breakdown").innerHTML = `
+      <li><span>Rule 1: Velocity Burst (user_txns_last_1h ≥ 5)</span><strong>${velocityHit ? 'TRIGGERED (' + txns + '/hr)' : 'PASS (' + txns + '/hr)'}</strong></li>
+      <li><span>Rule 2: Impossible Travel (LAG ip_country ≤ 60m)</span><strong>${travel ? 'TRIGGERED (IN → SG)' : 'PASS (Same Country)'}</strong></li>
+      <li><span>Context Signal: VPN / Proxy Exit Node</span><strong>${vpn ? 'YES (Elevated Risk)' : 'NO'}</strong></li>
+    `;
+  }
+
+  renderDAG();
+  renderSCD("MCH_1002");
+  evaluateFraud();
+</script>
+</body>
+</html>
