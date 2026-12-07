@@ -1,0 +1,9 @@
+version: 2
+
+sources:
+  - name: raw_events
+    database: PAYFLOW_DW
+    schema: RAW_EVENTS
+    tables:
+      - name: raw_webhook_events
+      - name: raw_merchants

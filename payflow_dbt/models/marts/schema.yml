@@ -1,0 +1,35 @@
+version: 2
+
+models:
+  - name: dim_merchant_scd2
+    columns:
+      - name: merchant_scd_key
+        tests: [unique, not_null]
+      - name: risk_tier
+        tests:
+          - accepted_values:
+              values: ['LOW', 'MEDIUM', 'HIGH']
+
+  - name: fact_transactions
+    tests:
+      - dbt_utils.expression_is_true:
+          expression: "net_merchant_settlement <= gross_amount"
+      - dbt_utils.expression_is_true:
+          expression: "gross_amount > 0"
+    columns:
+      - name: transaction_id
+        tests: [unique, not_null]
+      - name: merchant_scd_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_merchant_scd2')
+              field: merchant_scd_key
+      - name: payment_rail
+        tests:
+          - accepted_values:
+              values: ['UPI', 'CREDIT_CARD', 'DEBIT_CARD', 'NETBANKING']
+      - name: settlement_status
+        tests:
+          - accepted_values:
+              values: ['SETTLED', 'AUTHORIZED', 'FAILED', 'REFUNDED', 'CHARGEBACK']
