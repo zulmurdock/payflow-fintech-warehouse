@@ -4,6 +4,9 @@
 [![dbt Core](https://img.shields.io/badge/dbt_Core-1.13_Incremental_%26_SCD2-FF694B?style=for-the-badge&logo=dbt&logoColor=white)](https://www.getdbt.com/)
 [![Python](https://img.shields.io/badge/Python-JSON_Batch_CDC-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-CI%2FCD_Tested-2088FF?style=for-the-badge&logo=githubactions&logoColor=white)](https://github.com/features/actions)
+[![Live Architecture Explorer](https://img.shields.io/badge/Live_Demo-Fraud_%26_CDC_Visualizer-4F46E5?style=for-the-badge&logo=githubpages&logoColor=white)](https://REDACTED_USERk.github.io/payflow-fintech-warehouse/)
+[![dbt CI/CD](https://img.shields.io/github/actions/workflow/status/REDACTED_USERk/payflow-fintech-warehouse/payflow_dbt_ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=dbt_CI%2FCD)](https://github.com/REDACTED_USERk/payflow-fintech-warehouse/actions)
+[![Power BI](https://img.shields.io/badge/Power_BI-Executive_Light_Report-F2C811?style=for-the-badge&logo=powerbi&logoColor=black)](./powerbi/PayFlow_FinTech_Analytics.pdf)
 
 An end-to-end **FinTech Payments, Settlement Reconciliation & Real-Time Fraud Detection Data Warehouse** built on **Snowflake** and **dbt Core**. Transforms **2,807 multi-batch nested JSON webhook events** across UPI, Credit Card, Debit Card, and NetBanking rails into **2,624 deduplicated, settled transactions** with **SCD Type 2 merchant risk/fee tracking** and **sliding-window fraud detection**.
 
