@@ -19,3 +19,17 @@ An end-to-end **FinTech Payments, Settlement Reconciliation & Real-Time Fraud De
 * **Incremental `MERGE` Fact Table (`fact_transactions`):** Processes multi-day settlement updates (`AUTHORIZED` -> `SETTLED`) and post-settlement `CHARGEBACK` events via `incremental_strategy='merge'` on `unique_key='transaction_id'`.
 * **Sliding-Window Fraud & Velocity Detection (`int_fraud_velocity`):** Uses `RANGE BETWEEN INTERVAL '1 HOUR' PRECEDING AND CURRENT ROW` and `LAG()` geo-velocity checks to flag rapid-fire bursts (`>= 5 txns/hr`) and impossible-travel IP jumps (`IN -> SG`).
 * **Automated Data Quality & CI/CD:** Enforces 12 schema & singular tests—including `dbt_utils.expression_is_true` financial reconciliation (`net_merchant_settlement <= gross_amount`) and `assert_settled_txns_have_utr.sql`—via a two-stage GitHub Actions workflow.
+
+--- 
+
+
+## Power BI Executive Light Report (`PAYFLOW_DW.DBT_DEV`)
+
+### Page 1 — Executive Settlement & Payment Rails
+![Executive Settlement & Rails](./powerbi/screenshots/page1_executive_settlement.png)
+
+### Page 2 — Fraud Velocity & Impossible Travel Radar
+![Fraud Velocity & Travel Radar](./powerbi/screenshots/page2_fraud_velocity_radar.png)
+
+### Page 3 — SCD Type 2 Merchant Risk & Fee Audit
+![SCD2 Merchant Risk & Fee Audit](./powerbi/screenshots/page3_scd2_merchant_audit.png)
