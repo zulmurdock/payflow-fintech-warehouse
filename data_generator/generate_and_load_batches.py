@@ -11,7 +11,7 @@ import snowflake.connector
 SF_CONFIG = {
     "account": os.getenv("SNOWFLAKE_ACCOUNT", "REDACTED_ACCOUNT"),
     "user": os.getenv("SNOWFLAKE_USER", "REDACTED_USER"),
-    "password": os.getenv("SNOWFLAKE_PASSWORD", "Zulnoonattar@14"),
+    "password": os.getenv("SNOWFLAKE_PASSWORD", "REDACTED_USER"),
     "role": "ACCOUNTADMIN",
     "warehouse": "ANALYTICS_WH",
     "database": "PAYFLOW_DW",
