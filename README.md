@@ -40,7 +40,6 @@ Explore all **6 warehouse waves** with live data-packet flow, speed controls, an
 
 ## Architecture & Data Model
 
-https://github.com/user-attachments/assets/your-uploaded-video-id
 
 <details>
 <summary><strong>Click to expand interactive clickable Mermaid lineage diagram</strong></summary>
