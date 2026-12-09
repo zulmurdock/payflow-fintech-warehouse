@@ -1,3 +1,5 @@
+
+
 # PayFlow FinTech Payment Gateway & Fraud CDC Warehouse (`PAYFLOW_DW`)
 
 [![Snowflake](https://img.shields.io/badge/Snowflake-VARIANT_%26_Streams-29B5E8?style=for-the-badge&logo=snowflake&logoColor=white)](https://www.snowflake.com/)
@@ -19,6 +21,12 @@ An end-to-end **FinTech Payments, Settlement Reconciliation & Real-Time Fraud De
 * **Incremental `MERGE` Fact Table (`fact_transactions`):** Processes multi-day settlement updates (`AUTHORIZED` -> `SETTLED`) and post-settlement `CHARGEBACK` events via `incremental_strategy='merge'` on `unique_key='transaction_id'`.
 * **Sliding-Window Fraud & Velocity Detection (`int_fraud_velocity`):** Uses `RANGE BETWEEN INTERVAL '1 HOUR' PRECEDING AND CURRENT ROW` and `LAG()` geo-velocity checks to flag rapid-fire bursts (`>= 5 txns/hr`) and impossible-travel IP jumps (`IN -> SG`).
 * **Automated Data Quality & CI/CD:** Enforces 12 schema & singular tests—including `dbt_utils.expression_is_true` financial reconciliation (`net_merchant_settlement <= gross_amount`) and `assert_settled_txns_have_utr.sql`—via a two-stage GitHub Actions workflow.
+
+---
+
+
+
+https://github.com/user-attachments/assets/b1f0c713-d1f3-45dd-8b2e-7eeb6574b925
 
 ---
 
